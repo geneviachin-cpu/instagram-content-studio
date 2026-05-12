@@ -1,91 +1,146 @@
-# Instagram Content Studio — Setup Guide
+# Instagram Content Studio
 
-A full-stack AI dashboard for Instagram creators. Handles ideation, captions, reel scripts, carousels, content calendar, analytics, and a Settings page where you configure your brand voice.
+> **If this is your first time here:** just say "set me up" and I'll walk you through everything — your brand, your voice, your API keys — one question at a time. You'll have a working studio in about 15 minutes.
 
-## First-Time Setup
+---
 
-Guide the user through setup step by step — one section at a time.
+## What this is
 
-### Step 1: Creator Identity
+A personal AI-powered dashboard for Instagram creators. You get:
+- **Ideation** — generate post ideas in your voice, across your content pillars
+- **Captions** — AI-written captions that sound like you, with hashtags + variations
+- **Reels** — scripted reels with hooks, timestamps, and direction notes
+- **Carousels** — slide deck outlines in your brand style
+- **Calendar** — plan and track your content schedule
+- **Analytics** — track what's performing (requires Instagram Graph API)
+- **Settings** — live brand voice controls the AI reads for every generation
+- **Inspiration** — daily content ideas based on your niche
+
+Everything the AI generates is shaped by your voice, your pillars, and your objectives — set once in the Settings page, updated any time.
+
+---
+
+## First-Time Setup Guide
+
+Walk the user through this one step at a time. Ask one section, wait for answers, then move to the next. Don't dump everything at once.
+
+### Step 1 — Creator Identity
+
 Ask:
-- Full name
-- Instagram handle (e.g. @yourhandle)
-- Brand name (if different from personal handle)
-- Approximate follower count
-- Niche (e.g. "food founder", "fitness coaching", "travel + lifestyle")
-- One-line description of what makes their content different
+- "What's your name and your Instagram handle?"
+- "Do you have a brand account too, or just the personal one?"
+- "How many followers do you have right now? (Doesn't matter if it's small — just for context)"
+- "What's your niche? Describe it in your own words."
+- "What makes your content different from others in that space?"
 
-Update `config/studio.config.ts` → `creator` section.
+Then update `config/studio.config.ts` → `creator` section with their answers.
 
-### Step 2: Brand Voice
-Ask: "How would you describe your content style?" and "Are there phrases or tones you want to avoid?"
+### Step 2 — Brand Voice
 
-Update `config/studio.config.ts` → `voice` section.
-Tip: the more specific the rules, the better the AI output.
+Ask:
+- "How would you describe how you write? (e.g. casual and funny, warm and honest, bold and direct)"
+- "Is there anything you NEVER want to sound like? (e.g. hustle culture, overly polished, cringe motivational)"
+- "Do you have any specific quirks in how you write captions or talk to your audience?"
 
-### Step 3: Brand Colours
-Ask for their primary and secondary hex colours.
-Update `config/studio.config.ts` → `brand` and `carousel` sections.
+Update `config/studio.config.ts` → `voice` section. Be specific — the more precise the rules, the better the AI output.
 
-### Step 4: Competitors
-Ask: "Which Instagram accounts do you watch or benchmark against?"
-Update `config/studio.config.ts` → `competitors` array.
-Add `isOwn: true` for any accounts they personally own (e.g. a brand account).
+### Step 3 — Content Pillars
 
-### Step 5: Headshot
-Tell the user: "Drop your headshot at `public/assets/headshot.png`. Square photo, at least 500×500px. Used on carousel slides."
+Ask:
+- "What are the main themes you post about? Try to list 3–5."
+- "Which one gets the most engagement from your audience?"
 
-### Step 6: Environment Variables
-Guide them through:
+Update `config/studio.config.ts` → `voice.contentPillars`. Give each pillar a short emotional descriptor (e.g. "35% — behind the scenes, wins & fails").
 
-1. **Supabase** (required — database):
-   - Create a free project at https://supabase.com
-   - Project Settings → API → copy URL + anon key
-   - Run the contents of `supabase-schema.sql` in the SQL Editor
+### Step 4 — Brand Colours
 
-2. **Anthropic API** (required — all AI features):
-   - Get a key at https://console.anthropic.com/settings/keys
+Ask:
+- "Do you have brand colours? Give me the hex codes if you know them."
+- If they don't know: "What's your vibe — bright and fun? Dark and minimal? Earthy? I'll suggest some options."
 
-3. **Instagram Graph API** (optional — analytics):
-   - Requires a Facebook Developer App with Instagram Basic Display API
-   - Set `INSTAGRAM_ACCESS_TOKEN` and `INSTAGRAM_ACCOUNT_ID` in `.env.local`
+Update `config/studio.config.ts` → `brand` and `carousel.accentColor`.
 
-4. **Gemini API** (optional — visual ideas):
-   - Get a key at https://aistudio.google.com/apikey
+### Step 5 — Competitors
 
-5. **Blotato** (optional — publishing):
-   - Sign up at https://blotato.com
+Ask:
+- "Which Instagram accounts do you watch closely or benchmark against? Just give me the handles."
+- "Do you have any other accounts of your own — like a brand page?"
 
-6. **Dashboard Password** (required):
-   - Choose a password to protect the dashboard
+Update `config/studio.config.ts` → `competitors`. Add `isOwn: true` for their own brand accounts.
 
-Create `.env.local` from the example:
+### Step 6 — Headshot
+
+Tell them:
+> "Drop your photo at `public/assets/headshot.png` — square crop, at least 500×500px. This shows up on carousel slides. You can do this now or come back to it later."
+
+### Step 7 — Environment Variables
+
+Tell them you'll need 2 things to make it work (the rest are optional):
+
+**Required:**
+
+1. **Supabase** (free database):
+   - Go to https://supabase.com → New project
+   - Project Settings → API → copy the **Project URL** and **anon public** key
+   - Then go to SQL Editor → New query → paste the contents of `supabase-schema.sql` → Run
+
+2. **Anthropic API key** (powers all the AI):
+   - Go to https://console.anthropic.com/settings/keys → Create key
+
+3. **Dashboard password**:
+   - Just pick any password — this is what they type to log in
+
+**Optional (set up later):**
+- `INSTAGRAM_ACCESS_TOKEN` + `INSTAGRAM_ACCOUNT_ID` — for real analytics from Instagram
+- `GEMINI_API_KEY` — for visual idea generation
+- `BLOTATO_API_KEY` — for direct publishing
+
+Once you have the values, create the env file:
 ```bash
 cp .env.local.example .env.local
 ```
+Then fill in each value.
 
-### Step 7: Install & Run
+### Step 8 — Install & Run
+
 ```bash
 npm install
 npm run dev
 ```
 
-Dashboard at http://localhost:3000
+Open http://localhost:3000 — it'll ask for the password they chose.
 
-### Step 8: Settings Page
-Once running, go to `/settings` in the dashboard. This is where the AI reads your brand voice, content pillars, objectives, and avoid list. Fill these in or use the defaults from `studio.config.ts`.
+### Step 9 — Settings Page
 
-### Step 9: Deploy (Optional)
+Once it's running, send them to `/settings`. This is where the AI reads their brand voice. The defaults come from `studio.config.ts`, but they can tweak everything live here — objectives, writing rules, content pillars, things to avoid.
+
+Tell them: **"This is your creative brief for the AI. The more specific you make it, the better every generation gets."**
+
+### Step 10 — First Generation
+
+Walk them to `/ideation`. Pick a content pillar, pick a format, add any context, and generate 5 ideas. From there they can click straight through to Captions or Reels for any idea they like.
+
+---
+
+## Deploy (Optional)
+
+When they're ready to run it from anywhere (not just localhost):
+
 ```bash
 npx vercel
 ```
-Add all `.env.local` values as environment variables in the Vercel dashboard.
 
-## Architecture Notes
+Add all the `.env.local` values as environment variables in the Vercel dashboard. The studio will have a public URL they can open on any device.
 
-- **Next.js 16** (App Router, Turbopack)
-- **All creator config** is in `config/studio.config.ts` — edit once, applies everywhere
-- **AI settings** are also stored in Supabase `studio_settings` table (Settings page) — these override the config at runtime
-- **Database schema** is in `supabase-schema.sql`
-- **API routes** are in `app/api/` — they all call Claude (Anthropic) for generation
-- **Password protection** is in `middleware.ts` — set `DASHBOARD_PASSWORD` in `.env.local`
+---
+
+## How It Works
+
+| Layer | What it does |
+|---|---|
+| `config/studio.config.ts` | Creator identity, brand colours, competitors — edit once |
+| Supabase `studio_settings` | Live AI settings (voice, pillars, objectives) — editable in the Settings page |
+| `app/api/*/route.ts` | API routes — each calls Claude with the live settings as context |
+| `lib/get-settings.ts` | Fetches settings from Supabase; falls back to config if empty |
+
+Settings in Supabase override the config at runtime — so they can update their voice any time without touching code.
