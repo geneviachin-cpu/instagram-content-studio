@@ -39,7 +39,4 @@ export const NEWS_TWITTER_ACCOUNTS = [
   { name: "Fried Rice", handle: "@Fried_rice", url: "https://x.com/Fried_rice" },
 ];
 
-// Peers - YouTube channels to benchmark against
-// Configure your peer channels in config/studio.config.ts
-import { studio } from "@/config/studio.config";
-export const PEER_CHANNELS = studio.peers;
+// Instagram competitor accounts are configured in config/studio.config.ts → competitors

@@ -27,7 +27,7 @@ import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const PLATFORMS: Platform[] = [
-  "youtube",
+  "instagram",
   "shorts",
   "linkedin",
   "x",
@@ -49,7 +49,7 @@ export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
-  const [newPlatform, setNewPlatform] = useState<Platform>("youtube");
+  const [newPlatform, setNewPlatform] = useState<Platform>("instagram");
   const [newDate, setNewDate] = useState("");
   const [newStatus, setNewStatus] = useState<ContentStatus>("idea");
   const [newNotes, setNewNotes] = useState("");

@@ -3,39 +3,28 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Sidebar } from "@/components/layout/sidebar";
 import { PasswordGate } from "@/components/layout/password-gate";
-import { studio } from "@/config/studio.config";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: `Content Studio - ${studio.creator.channelName}`,
-  description: `Content creation dashboard for ${studio.creator.channelName}`,
+  title: "Wonkie Studio | @geneviachin",
+  description: "Instagram Content Studio — Building Wonkie Wonderland",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
-    >
-      <body className="h-full flex">
+    <html lang="en" className="dark">
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}>
         <PasswordGate>
-          <Sidebar />
-          <main className="flex-1 overflow-auto md:ml-0">
-            <div className="p-6 md:p-8 max-w-7xl mx-auto">{children}</div>
-          </main>
+          <div className="flex min-h-screen">
+            <Sidebar />
+            <main className="flex-1 p-6 md:p-8 overflow-auto">
+              <div className="max-w-6xl mx-auto">
+                {children}
+              </div>
+            </main>
+          </div>
         </PasswordGate>
       </body>
     </html>

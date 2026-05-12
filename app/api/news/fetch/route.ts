@@ -1,184 +1,77 @@
-import { NEWS_YOUTUBE_CHANNELS } from "@/lib/sources";
-import { getChannelInfo, getLatestVideos } from "@/lib/youtube-api";
-import { getSupabase } from "@/lib/supabase";
+import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import { studio, creatorContext } from "@/config/studio.config";
+import { getSupabase } from "@/lib/supabase";
+import { studio, creatorContext, voiceRules } from "@/config/studio.config";
 
-
-interface RawItem {
-  title: string;
-  source: string;
-  url: string;
-  date: string;
-  summary?: string;
-}
-
-async function fetchYouTubeNews(): Promise<RawItem[]> {
-  if (!process.env.YOUTUBE_API_KEY) return [];
-  const items: RawItem[] = [];
-
-  for (const channel of NEWS_YOUTUBE_CHANNELS) {
-    try {
-      const handle = channel.handle.replace("@", "");
-      const info = await getChannelInfo(handle);
-      if (!info) continue;
-      const videos = await getLatestVideos(info.channelId, 3);
-      for (const video of videos) {
-        items.push({
-          title: video.title,
-          source: `${channel.name} (YouTube)`,
-          url: video.url,
-          date: video.publishedAt.split("T")[0],
-        });
-      }
-    } catch {
-      // Skip failed channels
-    }
-  }
-  return items;
-}
-
-async function fetchRSS(feedUrl: string, sourceName: string): Promise<RawItem[]> {
-  try {
-    const res = await fetch(feedUrl);
-    if (!res.ok) return [];
-    const text = await res.text();
-
-    const items: RawItem[] = [];
-    // Simple XML parsing for RSS items
-    const itemMatches = text.match(/<item>[\s\S]*?<\/item>/g) || [];
-    for (const item of itemMatches.slice(0, 5)) {
-      const title = item.match(/<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/title>/)?.[1] || "";
-      const link = item.match(/<link>(.*?)<\/link>/)?.[1] || "";
-      const pubDate = item.match(/<pubDate>(.*?)<\/pubDate>/)?.[1] || "";
-      const description = item.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/)?.[1] || "";
-
-      if (title) {
-        items.push({
-          title: title.replace(/<[^>]*>/g, "").trim(),
-          source: sourceName,
-          url: link.trim(),
-          date: pubDate ? new Date(pubDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
-          summary: description.replace(/<[^>]*>/g, "").trim().slice(0, 200),
-        });
-      }
-    }
-    return items;
-  } catch {
-    return [];
-  }
-}
-
-async function fetchHackerNews(): Promise<RawItem[]> {
-  try {
-    const res = await fetch(
-      "https://hn.algolia.com/api/v1/search?query=Claude+OR+Anthropic+OR+%22AI+agent%22+OR+Gemini+OR+OpenAI&tags=story&hitsPerPage=10"
-    );
-    const data = await res.json();
-    return (data.hits || [])
-      .filter((hit: { title: string | null }) => hit.title)
-      .map((hit: { title: string; url: string; created_at: string; objectID: string }) => ({
-        title: hit.title,
-        source: "Hacker News",
-        url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
-        date: hit.created_at?.split("T")[0] || new Date().toISOString().split("T")[0],
-      }));
-  } catch {
-    return [];
-  }
-}
+const client = new Anthropic();
 
 export async function POST() {
-  const supabase = getSupabase();
-  // Fetch from all free sources in parallel
-  const [ytNews, anthropicBlog, openAiBlog, googleBlog, hnNews] =
-    await Promise.all([
-      fetchYouTubeNews(),
-      fetchRSS("https://www.anthropic.com/rss.xml", "Anthropic Blog"),
-      fetchRSS("https://openai.com/blog/rss.xml", "OpenAI Blog"),
-      fetchRSS("https://blog.google/technology/ai/rss/", "Google AI Blog"),
-      fetchHackerNews(),
-    ]);
+  try {
+    const today = new Date().toISOString().split("T")[0];
 
-  const allItems = [...ytNews, ...anthropicBlog, ...openAiBlog, ...googleBlog, ...hnNews];
+    const systemPrompt = `You are a content strategist for ${creatorContext()}.
 
-  if (allItems.length === 0) {
-    return Response.json({ error: "No items fetched from any source" }, { status: 500 });
-  }
+Her voice rules:
+${voiceRules()}
 
-  // Send to Claude for analysis and digest
-  const anthropic = new Anthropic();
-  const itemsList = allItems
-    .map((item) => `- [${item.source}] "${item.title}" (${item.date}) ${item.url}${item.summary ? "\n  " + item.summary : ""}`)
-    .join("\n");
+Generate a daily inspiration digest specifically tailored to her content pillars and audience.`;
 
-  const message = await anthropic.messages.create({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 2000,
-    messages: [
-      {
-        role: "user",
-        content: `You are an AI news analyst for ${creatorContext()}. You provide actionable insights, not generic news.
+    const userPrompt = `Today is ${today}. Generate a daily content inspiration digest for an Instagram creator who is:
+- Building an indie ice cream brand called Wonkie
+- Documenting real business pivots (left engineering to do this)
+- Posting about life in her late 20s, personal growth, food creativity
+- Audience: people interested in building something, indie food brands, life pivots
 
-Here are today's items from tracked sources:
+Topics to cover: ${studio.inspiration.focusTopics.join(", ")}
+Audience: ${studio.inspiration.audienceDescription}
 
-${itemsList}
-
-Generate a daily AI digest. Focus on what's ACTIONABLE - new features, tools, updates that ${studio.newsAnalysis.audienceDescription} would care about. Focus areas: ${studio.newsAnalysis.focusTopics.join(", ")}.
-
-Return ONLY valid JSON, no markdown fences:
+Return JSON:
 {
-  "date": "${new Date().toISOString().split("T")[0]}",
+  "date": "${today}",
   "top_insight": {
-    "title": "Most important actionable insight (one line)",
-    "body": "2-3 sentences explaining why this matters and what to do about it",
-    "source_url": "URL to the source"
+    "title": "the most relevant trend or insight for her content today",
+    "body": "2-3 sentences explaining why this matters for her audience",
+    "source_url": ""
   },
   "key_updates": [
+    { "title": "update title", "body": "1-2 sentences", "source_url": "" }
+  ],
+  "post_ideas": [
     {
-      "title": "Short update title",
-      "body": "One sentence summary",
-      "source_url": "URL"
+      "hook": "specific post hook in her voice (ALL CAPS for big, lowercase for intimate)",
+      "angle": "what makes this post interesting, 1 sentence",
+      "format": "reel OR carousel OR single-post"
     }
   ],
-  "video_ideas": [
-    {
-      "title": "Potential video topic based on today's news",
-      "angle": "Why this would make a good video"
-    }
-  ],
-  "summary": "2-3 sentence overall summary of what happened in AI today"
+  "summary": "1 sentence summary of today's inspiration theme"
 }
 
-RULES:
-- top_insight: THE single most important thing. Must be specific and actionable.
-- key_updates: 3-5 items max. Skip anything generic or not relevant to AI builders/business.
-- video_ideas: 1-3 content ideas derived from today's news
-- If nothing significant happened, say so honestly
-- No em dashes`,
-      },
-    ],
-  });
+Generate 3 key_updates and 5 post_ideas. Return ONLY valid JSON.`;
 
-  const text = message.content[0].type === "text" ? message.content[0].text : "";
-
-  try {
-    const cleaned = text.replace(/```json\n?|\n?```/g, "").trim();
-    const digest = JSON.parse(cleaned);
-
-    // Store digest in Supabase
-    await supabase.from("news_items").insert({
-      headline: `AI Digest - ${digest.date}`,
-      source: "AI Digest",
-      source_url: null,
-      category: "digest",
-      relevance_score: 10,
-      summary: JSON.stringify(digest),
-      published_date: digest.date,
+    const message = await client.messages.create({
+      model: "claude-opus-4-5",
+      max_tokens: 2000,
+      system: systemPrompt,
+      messages: [{ role: "user", content: userPrompt }],
     });
 
-    return Response.json({ digest });
-  } catch {
-    return Response.json({ error: "Failed to parse digest", raw: text }, { status: 500 });
+    const content = message.content[0];
+    if (content.type !== "text") throw new Error("Unexpected response");
+    const digest = JSON.parse(content.text);
+
+    const supabase = getSupabase();
+    await supabase.from("news_items").upsert({
+      headline: digest.top_insight.title,
+      source: "AI Digest",
+      category: "digest",
+      summary: JSON.stringify(digest),
+      published_date: today,
+      video_potential: true,
+    });
+
+    return NextResponse.json({ digest });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json({ error: "Failed to generate inspiration" }, { status: 500 });
   }
 }
